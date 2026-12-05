@@ -1,0 +1,35 @@
+spring:
+  application:
+    name: curriculum
+
+  data:
+    web:
+      pageable:
+        max-page-size: 100
+        default-page-size: 20
+
+  datasource:
+    url: jdbc:postgresql://localhost:5433/curriculum
+    username: curriculum
+    password: senha_secreta
+
+  groq:
+    base-url: https://api.groq.com/openai/v1
+    api-key: ${GROQ_API_KEY:}
+    model: ${GROQ_MODEL:openai/gpt-oss-120b}
+    timeout: 30s
+
+  jpa:
+    hibernate:
+      ddl-auto: create
+    open-in-view: false
+    show-sql: true
+
+  jwt:
+    secret: ${JWT_SECRET:YXNkO2Y7a2FsanNkO2xrZmphcztkbGtmamE7bHNrZGpmO2Fsa3NqZDtmYXNkZmFzZGdmYXNldGdocXRnaHF0Z2hxYXJ0Z3FydGdxdGdocXRncQ==}
+    access-ttl: 15m
+
+  servlet:
+    multipart:
+      max-file-size: 15MB
+      max-request-size: 200MB

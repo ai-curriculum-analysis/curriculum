@@ -1,0 +1,26 @@
+services:
+  postgres:
+    image: postgres:17
+    container_name: curriculum-postgres
+    restart: unless-stopped
+
+    environment:
+      POSTGRES_DB: curriculum
+      POSTGRES_USER: curriculum
+      POSTGRES_PASSWORD: senha_secreta
+      #POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}senha_secreta
+
+    ports:
+      - "5433:5432"
+
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U curriculum -d curriculum"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  postgres_data:
