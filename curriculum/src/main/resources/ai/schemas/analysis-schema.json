@@ -1,0 +1,58 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "requirements",
+    "highlights",
+    "clarifications",
+    "interviewQuestions",
+    "documentAlerts"
+  ],
+  "properties": {
+    "requirements": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "requirementId",
+          "requirement",
+          "status",
+          "evidence",
+          "justification"
+        ],
+        "properties": {
+          "requirementId": { "type": "string" },
+          "requirement": { "type": "string" },
+          "status": {
+            "type": "string",
+            "enum": [
+              "IDENTIFIED",
+              "PARTIALLY_IDENTIFIED",
+              "NOT_IDENTIFIED",
+              "INCONCLUSIVE"
+            ]
+          },
+          "evidence": { "type": ["string", "null"] },
+          "justification": { "type": "string" }
+        }
+      }
+    },
+    "highlights": {
+      "type": "array",
+      "items": { "type": "string" }
+    },
+    "clarifications": {
+      "type": "array",
+      "items": { "type": "string" }
+    },
+    "interviewQuestions": {
+      "type": "array",
+      "items": { "type": "string" }
+    },
+    "documentAlerts": {
+      "type": "array",
+      "items": { "type": "string" }
+    }
+  }
+}
