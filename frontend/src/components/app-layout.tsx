@@ -1,5 +1,6 @@
 import { Link, Outlet } from 'react-router-dom'
 import { FileText, LogOut, User } from 'lucide-react'
+import { ThemeToggle } from '@/components/theme-toggle'
 import { Button } from '@/components/ui/button'
 import { useAuth } from '@/hooks/use-auth'
 
@@ -20,7 +21,7 @@ export function AppLayout() {
             <span>Curriculum AI</span>
           </Link>
 
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2.5">
             {user && (
               <div className="hidden items-center gap-2 text-sm text-muted-foreground sm:flex">
                 <User className="size-4" />
@@ -28,6 +29,7 @@ export function AppLayout() {
                 <span className="text-xs">({user.email})</span>
               </div>
             )}
+            <ThemeToggle />
             <Button
               type="button"
               variant="outline"
