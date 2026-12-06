@@ -6,6 +6,8 @@ import tools.jackson.databind.JsonNode
 data class GroqChatRequest(
     val model: String,
     val temperature: Double,
+    @field:JsonProperty("max_completion_tokens")
+    val maxCompletionTokens: Int,
     @field:JsonProperty("response_format")
     val responseFormat: ResponseFormat,
     val messages: List<GroqMessage>,
