@@ -3,7 +3,10 @@ import { AppLayout } from '@/components/app-layout'
 import { ProtectedRoute } from '@/components/protected-route'
 import { PublicOnlyRoute } from '@/components/public-only-route'
 import { AuthProvider } from '@/contexts/auth-context'
-import { DashboardPlaceholderPage } from '@/pages/dashboard-placeholder-page'
+import { JobCreatePage } from '@/pages/job-create-page'
+import { JobDetailPage } from '@/pages/job-detail-page'
+import { JobEditPage } from '@/pages/job-edit-page'
+import { JobsListPage } from '@/pages/jobs-list-page'
 import { LoginPage } from '@/pages/login-page'
 import { RegisterPage } from '@/pages/register-page'
 
@@ -17,7 +20,10 @@ export function AppRoutes() {
 
       <Route element={<ProtectedRoute />}>
         <Route element={<AppLayout />}>
-          <Route path="/" element={<DashboardPlaceholderPage />} />
+          <Route path="/" element={<JobsListPage />} />
+          <Route path="/jobs/new" element={<JobCreatePage />} />
+          <Route path="/jobs/:jobId" element={<JobDetailPage />} />
+          <Route path="/jobs/:jobId/edit" element={<JobEditPage />} />
         </Route>
       </Route>
 
