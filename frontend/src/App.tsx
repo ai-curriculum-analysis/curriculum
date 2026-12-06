@@ -9,6 +9,7 @@ import { JobEditPage } from '@/pages/job-edit-page'
 import { JobsListPage } from '@/pages/jobs-list-page'
 import { LoginPage } from '@/pages/login-page'
 import { RegisterPage } from '@/pages/register-page'
+import { ResumeAnalysisPage } from '@/pages/resume-analysis-page'
 
 export function AppRoutes() {
   return (
@@ -24,6 +25,14 @@ export function AppRoutes() {
           <Route path="/jobs/new" element={<JobCreatePage />} />
           <Route path="/jobs/:jobId" element={<JobDetailPage />} />
           <Route path="/jobs/:jobId/edit" element={<JobEditPage />} />
+          <Route
+            path="/jobs/:jobId/resumes/:resumeId/analysis"
+            element={<ResumeAnalysisPage />}
+          />
+          <Route
+            path="/resumes/:resumeId/analysis"
+            element={<ResumeAnalysisPage />}
+          />
         </Route>
       </Route>
 
