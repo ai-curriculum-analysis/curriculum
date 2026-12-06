@@ -67,7 +67,7 @@ class SecurityConfig(
     @Bean
     fun corsConfigurationSource(): CorsConfigurationSource {
         val cfg = CorsConfiguration().apply {
-            allowedOrigins = listOf("http://localhost:80", "http://localhost")
+            allowedOrigins = listOf("http://localhost:80", "http://localhost", "http://localhost:5173")
             allowedMethods = listOf("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS")
             allowedHeaders = listOf("Authorization", "Content-Type")
             maxAge = 2600
