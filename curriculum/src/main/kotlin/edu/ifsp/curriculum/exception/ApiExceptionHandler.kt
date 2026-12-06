@@ -12,6 +12,7 @@ import org.springframework.web.bind.MethodArgumentNotValidException
 import org.springframework.web.bind.MissingServletRequestParameterException
 import org.springframework.web.bind.annotation.ExceptionHandler
 import org.springframework.web.bind.annotation.RestControllerAdvice
+import org.springframework.web.context.request.async.AsyncRequestNotUsableException
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException
 import org.springframework.web.multipart.MaxUploadSizeExceededException
 import org.springframework.web.multipart.MultipartException
@@ -100,6 +101,12 @@ class ApiExceptionHandler {
                 message = "Unsupported media type",
             )
         )
+
+    // Cliente SSE fechou a conexão (trocou de página, fechou a aba). Não há resposta para escrever.
+    @ExceptionHandler(AsyncRequestNotUsableException::class)
+    fun handleClientDisconnected(ex: AsyncRequestNotUsableException) {
+        log.debug("Client disconnected: {}", ex.message)
+    }
 
     @ExceptionHandler(Exception::class)
     fun handleUnexpected(ex: Exception): ResponseEntity<ErrorResponse> {

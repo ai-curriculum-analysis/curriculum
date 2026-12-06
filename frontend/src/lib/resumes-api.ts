@@ -88,3 +88,11 @@ export async function getResumeAnalysisApi(
 ): Promise<ResumeAnalysisResponse> {
   return apiRequest<ResumeAnalysisResponse>(`/api/resumes/${resumeId}/analysis`)
 }
+
+export async function retryResumeApi(
+  resumeId: string,
+): Promise<ResumeSummaryResponse> {
+  return apiRequest<ResumeSummaryResponse>(`/api/resumes/${resumeId}/retry`, {
+    method: 'POST',
+  })
+}

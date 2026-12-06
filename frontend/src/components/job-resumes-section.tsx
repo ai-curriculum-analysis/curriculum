@@ -9,6 +9,7 @@ import {
   FileText,
   Loader2,
   Radio,
+  RotateCcw,
   Sparkles,
   Trash2,
   Upload,
@@ -40,6 +41,7 @@ import {
   fetchResumePdfBlobApi,
   listResumesApi,
   REJECT_REASON_LABELS,
+  retryResumeApi,
   UPLOAD_MAX_FILE_BYTES,
   UPLOAD_MAX_REQUEST_BYTES,
   uploadResumesApi,
@@ -98,6 +100,7 @@ export function JobResumesSection({
   const [sseConnected, setSseConnected] = useState(false)
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null)
   const [deletingId, setDeletingId] = useState<string | null>(null)
+  const [retryingId, setRetryingId] = useState<string | null>(null)
   const [openingPdfId, setOpeningPdfId] = useState<string | null>(null)
 
   useEffect(() => {
@@ -233,6 +236,31 @@ export function JobResumesSection({
       )
     } finally {
       setOpeningPdfId(null)
+    }
+  }
+
+  async function handleRetryResume(resumeId: string) {
+    setRetryingId(resumeId)
+    setErrorMessage(null)
+    try {
+      const updated = await retryResumeApi(resumeId)
+      setPageData((prev) => {
+        if (!prev) return prev
+        return {
+          ...prev,
+          content: prev.content.map((item) =>
+            item.id === resumeId ? { ...item, status: updated.status } : item,
+          ),
+        }
+      })
+    } catch (err) {
+      setErrorMessage(
+        err instanceof ApiError
+          ? err.message
+          : 'Não foi possível reprocessar o currículo.',
+      )
+    } finally {
+      setRetryingId(null)
     }
   }
 
@@ -487,6 +515,24 @@ export function JobResumesSection({
                           </div>
                         ) : (
                           <div className="inline-flex items-center gap-1">
+                            {resume.status === 'FAILED' && (
+                              <Button
+                                type="button"
+                                variant="outline"
+                                size="sm"
+                                isDisabled={retryingId === resume.id}
+                                onPress={() =>
+                                  void handleRetryResume(resume.id)
+                                }
+                              >
+                                {retryingId === resume.id ? (
+                                  <Loader2 className="size-3.5 animate-spin" />
+                                ) : (
+                                  <RotateCcw className="size-3.5" />
+                                )}
+                                <span>Tentar novamente</span>
+                              </Button>
+                            )}
                             <Button
                               type="button"
                               variant={

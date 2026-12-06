@@ -14,6 +14,7 @@ import { getJobApi } from '@/lib/jobs-api'
 import {
   fetchResumePdfBlobApi,
   getResumeAnalysisApi,
+  retryResumeApi,
 } from '@/lib/resumes-api'
 import { subscribeJobResumeEvents } from '@/lib/sse-stream'
 import type { JobDetailResponse, ResumeAnalysisResponse } from '@/types/api'
@@ -30,6 +31,7 @@ export function ResumeAnalysisPage() {
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
   const [reloadToken, setReloadToken] = useState(0)
   const [isOpeningPdf, setIsOpeningPdf] = useState(false)
+  const [isRetrying, setIsRetrying] = useState(false)
 
   useEffect(() => {
     let cancelled = false
@@ -100,6 +102,34 @@ export function ResumeAnalysisPage() {
       controller.abort()
     }
   }, [jobId, resumeId, isPending])
+
+  async function handleRetry() {
+    if (!resumeId) return
+    setIsRetrying(true)
+    setErrorMessage(null)
+    try {
+      const updated = await retryResumeApi(resumeId)
+      setAnalysis((prev) =>
+        prev
+          ? {
+              ...prev,
+              status: updated.status,
+              modelUsed: null,
+              analysedAt: null,
+              result: null,
+            }
+          : prev,
+      )
+    } catch (err) {
+      setErrorMessage(
+        err instanceof ApiError
+          ? err.message
+          : 'Não foi possível reprocessar o currículo.',
+      )
+    } finally {
+      setIsRetrying(false)
+    }
+  }
 
   async function handleOpenPdf() {
     if (!resumeId) return
@@ -182,6 +212,8 @@ export function ResumeAnalysisPage() {
         <AnalysisResultView
           analysis={analysis}
           jobRequirements={job?.requirements}
+          onRetry={() => void handleRetry()}
+          isRetrying={isRetrying}
         />
       ) : null}
     </div>

@@ -8,12 +8,14 @@ import {
   Loader2,
   MessageSquare,
   Quote,
+  RotateCcw,
   ShieldAlert,
   Sparkles,
   XCircle,
 } from 'lucide-react'
 import { ResumeStatusBadge } from '@/components/resume-status-badge'
 import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
 import {
   Card,
   CardContent,
@@ -85,11 +87,15 @@ function formatAnalysedAt(iso: string | null): string | null {
 export interface AnalysisResultViewProps {
   analysis: ResumeAnalysisResponse
   jobRequirements?: RequirementResponse[]
+  onRetry?: () => void
+  isRetrying?: boolean
 }
 
 export function AnalysisResultView({
   analysis,
   jobRequirements,
+  onRetry,
+  isRetrying = false,
 }: AnalysisResultViewProps) {
   const { status, modelUsed, analysedAt, result } = analysis
   const formattedDate = formatAnalysedAt(analysedAt)
@@ -134,13 +140,33 @@ export function AnalysisResultView({
 
         {(status === 'FAILED' || status === 'NO_TEXT') && (
           <CardContent>
-            <div className="flex items-center gap-2 rounded-2xl bg-destructive/10 px-4 py-3 text-sm text-destructive">
-              <FileWarning className="size-4 shrink-0" />
-              <span>
-                {status === 'NO_TEXT'
-                  ? 'Envie um PDF com camada de texto selecionável para permitir a análise automática.'
-                  : 'Tente reenviar o currículo caso o erro tenha sido temporário.'}
-              </span>
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-destructive/10 px-4 py-3 text-sm text-destructive">
+              <div className="flex items-center gap-2">
+                <FileWarning className="size-4 shrink-0" />
+                <span>
+                  {status === 'NO_TEXT'
+                    ? 'Envie um PDF com camada de texto selecionável para permitir a análise automática.'
+                    : 'Você pode solicitar uma nova tentativa de análise sem precisar reenviar o PDF.'}
+                </span>
+              </div>
+              {status === 'FAILED' && onRetry && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  isDisabled={isRetrying}
+                  onPress={onRetry}
+                >
+                  {isRetrying ? (
+                    <Loader2 className="size-3.5 animate-spin" />
+                  ) : (
+                    <RotateCcw className="size-3.5" />
+                  )}
+                  <span>
+                    {isRetrying ? 'Reenviando para fila...' : 'Tentar novamente'}
+                  </span>
+                </Button>
+              )}
             </div>
           </CardContent>
         )}
