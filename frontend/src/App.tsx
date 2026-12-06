@@ -1,6 +1,7 @@
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
 import { AppLayout } from '@/components/app-layout'
 import { ProtectedRoute } from '@/components/protected-route'
+import { PublicLayout } from '@/components/public-layout'
 import { PublicOnlyRoute } from '@/components/public-only-route'
 import { AuthProvider } from '@/contexts/auth-context'
 import { JobCreatePage } from '@/pages/job-create-page'
@@ -15,8 +16,10 @@ export function AppRoutes() {
   return (
     <Routes>
       <Route element={<PublicOnlyRoute />}>
-        <Route path="/login" element={<LoginPage />} />
-        <Route path="/register" element={<RegisterPage />} />
+        <Route element={<PublicLayout />}>
+          <Route path="/login" element={<LoginPage />} />
+          <Route path="/register" element={<RegisterPage />} />
+        </Route>
       </Route>
 
       <Route element={<ProtectedRoute />}>

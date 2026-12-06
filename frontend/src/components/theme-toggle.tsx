@@ -10,11 +10,14 @@ export function ThemeToggle() {
     <Button
       type="button"
       variant="outline"
-      size="icon-sm"
+      size="sm"
       aria-label={label}
       onPress={() => toggleTheme()}
     >
       {isDark ? <Sun className="size-4" /> : <Moon className="size-4" />}
+      <span className="hidden sm:inline">
+        {isDark ? 'Modo claro' : 'Modo escuro'}
+      </span>
     </Button>
   )
 }

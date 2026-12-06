@@ -1,7 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
-import { AlertCircle, FileText, Loader2 } from 'lucide-react'
-import { ThemeToggle } from '@/components/theme-toggle'
+import { AlertCircle, Loader2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import {
   Card,
@@ -51,22 +50,8 @@ export function LoginPage() {
   }
 
   return (
-    <div className="relative flex min-h-svh flex-col items-center justify-center bg-muted/30 px-4 py-12">
-      <div className="absolute top-4 right-4">
-        <ThemeToggle />
-      </div>
-
-      <div className="mb-6 flex items-center gap-2.5">
-        <div className="flex size-10 items-center justify-center rounded-2xl bg-primary text-primary-foreground shadow-sm">
-          <FileText className="size-5" />
-        </div>
-        <span className="font-heading text-xl font-semibold tracking-tight">
-          Curriculum AI
-        </span>
-      </div>
-
-      <Card className="w-full max-w-md">
-        <CardHeader>
+    <Card className="w-full max-w-md">
+      <CardHeader>
           <CardTitle className="text-xl">Entrar na sua conta</CardTitle>
           <CardDescription>
             Acesse o sistema de análise inteligente de currículos.
@@ -160,7 +145,6 @@ export function LoginPage() {
             Criar conta
           </Link>
         </CardFooter>
-      </Card>
-    </div>
+    </Card>
   )
 }
