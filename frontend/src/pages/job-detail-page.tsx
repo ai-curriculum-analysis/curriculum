@@ -17,6 +17,7 @@ import {
   CardHeader,
   CardTitle,
 } from '@/components/ui/card'
+import { JobResumesSection } from '@/components/job-resumes-section'
 import { ApiError } from '@/lib/api-client'
 import { deleteJobApi, getJobApi } from '@/lib/jobs-api'
 import type { JobDetailResponse } from '@/types/api'
@@ -226,6 +227,8 @@ export function JobDetailPage() {
           </div>
         </CardContent>
       </Card>
+
+      <JobResumesSection jobId={job.id} />
     </div>
   )
 }
