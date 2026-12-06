@@ -3,24 +3,49 @@ services:
     image: postgres:17
     container_name: curriculum-postgres
     restart: unless-stopped
-
     environment:
-      POSTGRES_DB: curriculum
-      POSTGRES_USER: curriculum
-      POSTGRES_PASSWORD: senha_secreta
-      #POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}senha_secreta
-
+      POSTGRES_DB: ${POSTGRES_DB:-curriculum}
+      POSTGRES_USER: ${POSTGRES_USER:-curriculum}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?defina POSTGRES_PASSWORD no .env}
     ports:
-      - "5433:5432"
-
+      - "${DB_PORT:-5c433}:5432"   # remova em produção: a app acessa pela rede interna
     volumes:
       - postgres_data:/var/lib/postgresql/data
-
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U curriculum -d curriculum"]
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
       interval: 5s
       timeout: 5s
-      retries: 5
+      retries: 10
+    networks:
+      - curriculum-net
+
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: curriculum-app
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      # Sobrescrevem o application.yaml (relaxed binding do Spring)
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/${POSTGRES_DB:-curriculum}
+      SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER:-curriculum}
+      SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD}
+      # O yaml usa "create", que apaga as tabelas a cada subida
+      SPRING_JPA_HIBERNATE_DDL_AUTO: update
+      SPRING_JPA_SHOW_SQL: "false"
+      GROQ_API_KEY: ${GROQ_API_KEY:-}
+      GROQ_MODEL: ${GROQ_MODEL:-openai/gpt-oss-120b}
+      JWT_SECRET: ${JWT_SECRET:?defina JWT_SECRET no .env}
+    ports:
+      - "${APP_PORT:-8080}:8080"
+    networks:
+      - curriculum-net
 
 volumes:
   postgres_data:
+
+networks:
+  curriculum-net:
