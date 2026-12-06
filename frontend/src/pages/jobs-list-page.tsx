@@ -204,12 +204,10 @@ export function JobsListPage() {
           ) : (
             <Table aria-label="Tabela de vagas de emprego">
               <TableHeader>
-                <TableRow>
-                  <TableHead isRowHeader>Título</TableHead>
-                  <TableHead>Criada em</TableHead>
-                  <TableHead>Atualizada em</TableHead>
-                  <TableHead className="text-right">Ações</TableHead>
-                </TableRow>
+                <TableHead isRowHeader>Título</TableHead>
+                <TableHead>Criada em</TableHead>
+                <TableHead>Atualizada em</TableHead>
+                <TableHead className="text-right">Ações</TableHead>
               </TableHeader>
               <TableBody>
                 {jobs.map((job) => {

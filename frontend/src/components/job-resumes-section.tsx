@@ -436,13 +436,11 @@ export function JobResumesSection({
           ) : (
             <Table aria-label="Tabela de currículos enviados">
               <TableHeader>
-                <TableRow>
-                  <TableHead isRowHeader>Arquivo</TableHead>
-                  <TableHead>Páginas</TableHead>
-                  <TableHead>Status</TableHead>
-                  <TableHead>Enviado em</TableHead>
-                  <TableHead className="text-right">Ações</TableHead>
-                </TableRow>
+                <TableHead isRowHeader>Arquivo</TableHead>
+                <TableHead>Páginas</TableHead>
+                <TableHead>Status</TableHead>
+                <TableHead>Enviado em</TableHead>
+                <TableHead className="text-right">Ações</TableHead>
               </TableHeader>
               <TableBody>
                 {resumes.map((resume) => {
