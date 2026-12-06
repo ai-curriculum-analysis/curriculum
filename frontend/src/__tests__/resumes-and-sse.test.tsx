@@ -152,4 +152,87 @@ describe('SSE parser, live resume status updates and upload handling', () => {
       'O arquivo enviado não é um PDF válido',
     )
   })
+
+  it('retries a FAILED resume via POST /api/resumes/:id/retry and updates row status to QUEUED', async () => {
+    setAuthTokens({ accessToken: 'jwt-ok', refreshToken: 'ref-ok' })
+
+    const sseStream = new ReadableStream<Uint8Array>({
+      start(controller) {
+        controller.enqueue(new TextEncoder().encode('event:connected\ndata:ok\n\n'))
+      },
+    })
+
+    let retryCalled = false
+
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (input, init) => {
+      const url = String(input)
+      if (url.endsWith('/api/jobs/job-99/resumes/events')) {
+        return new Response(sseStream, {
+          status: 200,
+          headers: { 'Content-Type': 'text/event-stream' },
+        })
+      }
+      if (
+        url.includes('/api/jobs/job-99/resumes') &&
+        (!init?.method || init.method === 'GET')
+      ) {
+        return new Response(
+          JSON.stringify({
+            content: [
+              {
+                id: 'res-fail-1',
+                originalFilename: 'curriculo-falha.pdf',
+                status: 'FAILED',
+                pageCount: 3,
+                createdAt: '2026-12-06T12:00:00Z',
+              },
+            ],
+            page: 0,
+            size: 15,
+            totalElements: 1,
+            totalPages: 1,
+          }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } },
+        )
+      }
+      if (
+        url.endsWith('/api/resumes/res-fail-1/retry') &&
+        init?.method === 'POST'
+      ) {
+        retryCalled = true
+        return new Response(
+          JSON.stringify({
+            id: 'res-fail-1',
+            originalFilename: 'curriculo-falha.pdf',
+            status: 'QUEUED',
+            pageCount: 3,
+            createdAt: '2026-12-06T12:00:00Z',
+          }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } },
+        )
+      }
+      return new Response(null, { status: 404 })
+    })
+
+    const view = await renderView(
+      <MemoryRouter>
+        <JobResumesSection jobId="job-99" />
+      </MemoryRouter>,
+    )
+    await flushAsync()
+
+    expect(view.container.textContent).toContain('Falhou')
+
+    const retryButton = Array.from(
+      view.container.querySelectorAll('button'),
+    ).find((b) => b.textContent?.includes('Tentar novamente')) as HTMLButtonElement
+    expect(retryButton).toBeDefined()
+
+    await clickButton(retryButton)
+    await flushAsync()
+
+    expect(retryCalled).toBe(true)
+    expect(view.container.textContent).toContain('Na fila')
+    expect(view.container.textContent).not.toContain('Tentar novamente')
+  })
 })

@@ -1,11 +1,35 @@
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { AnalysisResultView } from '@/components/analysis-result-view'
-import { cleanupViews, renderView } from '@/test/test-utils'
+import { cleanupViews, clickButton, renderView } from '@/test/test-utils'
 import type { ResumeAnalysisResponse } from '@/types/api'
 
 describe('AnalysisResultView', () => {
   afterEach(() => {
     cleanupViews()
+  })
+
+  it('renders retry button when status is FAILED and triggers onRetry callback', async () => {
+    const onRetry = vi.fn()
+    const failedAnalysis: ResumeAnalysisResponse = {
+      resumeId: 'r-failed',
+      status: 'FAILED',
+      modelUsed: null,
+      analysedAt: null,
+      result: null,
+    }
+
+    const view = await renderView(
+      <AnalysisResultView analysis={failedAnalysis} onRetry={onRetry} />,
+    )
+
+    expect(view.container.textContent).toContain('Falhou')
+    const retryBtn = Array.from(view.container.querySelectorAll('button')).find(
+      (b) => b.textContent?.includes('Tentar novamente'),
+    ) as HTMLButtonElement
+
+    expect(retryBtn).toBeDefined()
+    await clickButton(retryBtn)
+    expect(onRetry).toHaveBeenCalledTimes(1)
   })
 
   it('renders pending message when resume is still QUEUED', async () => {
