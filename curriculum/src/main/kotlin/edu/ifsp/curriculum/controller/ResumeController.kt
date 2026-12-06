@@ -114,6 +114,15 @@ class ResumeController(
             analysisService.getAnalysis(UUID.fromString(jwt.subject), resumeId)
         )
 
+    @PostMapping("/resumes/{resumeId}/retry")
+    fun retry(
+        @AuthenticationPrincipal jwt: Jwt,
+        @PathVariable resumeId: UUID,
+    ): ResponseEntity<ResumeSummaryResponse> =
+        ResponseEntity.ok(
+            analysisService.retry(UUID.fromString(jwt.subject), resumeId)
+        )
+
     @DeleteMapping("/resumes/{resumeId}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     fun delete(

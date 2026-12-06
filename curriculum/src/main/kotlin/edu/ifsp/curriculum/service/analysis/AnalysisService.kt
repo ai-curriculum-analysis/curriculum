@@ -6,17 +6,22 @@ import edu.ifsp.curriculum.model.ResumeAnalysis
 import edu.ifsp.curriculum.model.ResumeStatus
 import edu.ifsp.curriculum.dto.response.ResumeAnalysisResponse
 import edu.ifsp.curriculum.dto.response.ResumeStatusEvent
+import edu.ifsp.curriculum.dto.response.ResumeSummaryResponse
 import edu.ifsp.curriculum.exception.ResumeNotFoundException
 import edu.ifsp.curriculum.repository.ResumeAnalysisRepository
 import edu.ifsp.curriculum.repository.ResumeRepository
+import edu.ifsp.curriculum.service.ai.AiRateLimitGate
+import edu.ifsp.curriculum.service.ai.AiRateLimitedException
 import edu.ifsp.curriculum.service.ai.AnalysisInput
 import edu.ifsp.curriculum.service.ai.AnalysisPromptBuilder
 import edu.ifsp.curriculum.service.ai.AnalysisProvider
 import edu.ifsp.curriculum.service.ai.AnalysisResult
 import edu.ifsp.curriculum.service.ai.RequirementInput
+import org.springframework.http.HttpStatus
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import org.springframework.transaction.support.TransactionTemplate
+import org.springframework.web.server.ResponseStatusException
 import tools.jackson.databind.ObjectMapper
 import java.util.UUID
 
@@ -30,11 +35,15 @@ class AnalysisService(
     private val groqProps: GroqProps,
     private val objectMapper: ObjectMapper,
     private val tx: TransactionTemplate,
+    private val rateLimitGate: AiRateLimitGate,
 ) {
 
     private val log = LoggerFactory.getLogger(javaClass)
 
     fun processNextQueued(): Boolean {
+        // Sem orçamento de tokens no provedor: deixa o currículo na fila e tenta no próximo ciclo
+        if (!rateLimitGate.canStart()) return false
+
         val claimed = claimNextQueued() ?: return false
 
         statusStream.publish(
@@ -47,8 +56,9 @@ class AnalysisService(
 
         try {
             val prompt = promptBuilder.build(claimed.input)
-            val result = analysisProvider.analyze(prompt)
-            validateResult(claimed.input, result)
+            val aiResult = analysisProvider.analyze(prompt)
+            validateResult(claimed.input, aiResult)
+            val result = enrichResult(claimed.input, aiResult)
 
             if (saveSucess(claimed.resumeId, result)) {
                 statusStream.publish(
@@ -56,6 +66,20 @@ class AnalysisService(
                         claimed.jobId,
                         claimed.resumeId,
                         ResumeStatus.COMPLETED,
+                    )
+                )
+            }
+        } catch (ex: AiRateLimitedException) {
+            log.warn(
+                "Rate limit reached while analysing resume {}; returning it to the queue (retry in {})",
+                claimed.resumeId, ex.retryAfter,
+            )
+            if (returnToQueue(claimed.resumeId)) {
+                statusStream.publish(
+                    ResumeStatusEvent(
+                        claimed.jobId,
+                        claimed.resumeId,
+                        ResumeStatus.QUEUED,
                     )
                 )
             }
@@ -90,6 +114,56 @@ class AnalysisService(
             analysedAt = saved?.createdAt,
             result = result,
         )
+    }
+
+    fun retry(ownerId: UUID, resumeId: UUID): ResumeSummaryResponse {
+        val retried = tx.execute {
+            val resume = resumeRepository.findByIdAndJobOwnerId(resumeId, ownerId)
+                ?: throw ResumeNotFoundException()
+
+            if (resume.extractedText.isNullOrBlank()) {
+                throw ResponseStatusException(
+                    HttpStatus.CONFLICT,
+                    "Resume has no extractable text to analyse",
+                )
+            }
+
+            val updated = resumeRepository.transitionStatus(
+                id = resumeId,
+                expectedStatus = ResumeStatus.FAILED,
+                newStatus = ResumeStatus.QUEUED,
+            )
+
+            if (updated == 0) {
+                throw ResponseStatusException(
+                    HttpStatus.CONFLICT,
+                    "Only failed resumes can be retried",
+                )
+            }
+
+            analysisRepository.deleteByResumeId(resumeId)
+
+            RetriedResume(
+                jobId = resume.job.id!!,
+                summary = ResumeSummaryResponse(
+                    id = resumeId,
+                    originalFilename = resume.originalFilename,
+                    status = ResumeStatus.QUEUED,
+                    pageCount = resume.pageCount,
+                    createdAt = resume.createdAt,
+                ),
+            )
+        }!!
+
+        statusStream.publish(
+            ResumeStatusEvent(
+                jobId = retried.jobId,
+                resumeId = resumeId,
+                status = ResumeStatus.QUEUED,
+            )
+        )
+
+        return retried.summary
     }
 
     private fun claimNextQueued(): ClaimedResume? =
@@ -146,6 +220,15 @@ class AnalysisService(
         }
     }
 
+    private fun enrichResult(input: AnalysisInput, result: AnalysisResult): AnalysisResult {
+        val descriptions = input.requirements.associate { it.id to it.description }
+        return result.copy(
+            requirements = result.requirements.map {
+                it.copy(requirement = descriptions.getValue(it.requirementId))
+            },
+        )
+    }
+
     private fun saveSucess(resumeId: UUID, result: AnalysisResult): Boolean =
         tx.execute {
             val updated = resumeRepository.transitionStatus(
@@ -178,9 +261,23 @@ class AnalysisService(
             ) > 0
         }
 
+    private fun returnToQueue(resumeId: UUID): Boolean =
+        tx.execute {
+            resumeRepository.transitionStatus(
+                id = resumeId,
+                expectedStatus = ResumeStatus.PROCESSING,
+                newStatus = ResumeStatus.QUEUED,
+            ) > 0
+        }
+
     private data class ClaimedResume(
         val jobId: UUID,
         val resumeId: UUID,
         val input: AnalysisInput,
+    )
+
+    private data class RetriedResume(
+        val jobId: UUID,
+        val summary: ResumeSummaryResponse,
     )
 }

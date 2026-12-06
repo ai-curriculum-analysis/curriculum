@@ -8,5 +8,6 @@ data class GroqProps(
     val baseUrl: String = "https://api.groq.com/openai/v1",
     val apiKey: String = "",
     val model: String = "openai/gpt-oss-120b",
-    val timeout: Duration = Duration.ofSeconds(30),
+    val maxCompletionTokens: Int = 16384,
+    val timeout: Duration = Duration.ofSeconds(60),
 )

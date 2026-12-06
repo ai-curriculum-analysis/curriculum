@@ -16,14 +16,12 @@
         "additionalProperties": false,
         "required": [
           "requirementId",
-          "requirement",
           "status",
           "evidence",
           "justification"
         ],
         "properties": {
           "requirementId": { "type": "string" },
-          "requirement": { "type": "string" },
           "status": {
             "type": "string",
             "enum": [

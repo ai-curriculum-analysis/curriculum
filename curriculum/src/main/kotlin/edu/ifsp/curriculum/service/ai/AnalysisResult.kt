@@ -10,7 +10,8 @@ data class AnalysisResult(
 
 data class RequirementAnalysis(
     val requirementId: String,
-    val requirement: String,
+    // A IA não envia este campo; o AnalysisService preenche a partir dos requisitos da vaga
+    val requirement: String = "",
     val status: RequirementStatus,
     val evidence: String?,
     val justification: String,
