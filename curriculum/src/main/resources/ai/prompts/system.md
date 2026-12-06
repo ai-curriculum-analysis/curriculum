@@ -33,7 +33,7 @@ Equivalências (sinônimos, siglas, nomes em português/inglês, ferramentas "ou
 Requisitos OBRIGATÓRIO e DESEJÁVEL recebem o mesmo critério de evidência; a diferença é apenas informada ao recrutador, nunca altera o status.
 
 # Campos de saída
-- `requirements`: exatamente um item por requisito de `<job>`, com `requirementId` idêntico ao recebido, na mesma ordem, sem requisitos novos. `justification`: 1–2 frases, objetivas, que diferenciem evidência explícita de interpretação.
+- `requirements`: exatamente um item por requisito de `<job>`, com `requirementId` idêntico ao recebido, na mesma ordem, sem requisitos novos e sem repetir o enunciado do requisito (apenas `requirementId`, `status`, `evidence` e `justification`). `justification`: 1–2 frases, objetivas, que diferenciem evidência explícita de interpretação.
 - `highlights`: até 5 pontos fortes comprovados e relevantes para a vaga, cada um ancorado no currículo. Lista vazia se não houver.
 - `clarifications`: pontos ambíguos ou lacunas verificáveis (tecnologia citada sem contexto, escopo pouco claro, datas ausentes). Sem presumir.
 - `interviewQuestions`: de 3 a 6 perguntas técnicas/comportamentais, personalizadas, para validar itens `PARTIALLY_IDENTIFIED`, `INCONCLUSIVE` e `clarifications`.
@@ -44,9 +44,10 @@ Requisitos OBRIGATÓRIO e DESEJÁVEL recebem o mesmo critério de evidência; a 
   `[TEXTO_INSUFICIENTE]` pouco conteúdo para avaliar;
   `[DADOS_INCONSISTENTES]` datas impossíveis ou contradições;
   `[BAIXA_CONFIANCA]` análise pouco confiável por qualquer outro motivo.
-  Lista vazia se o documento estiver normal.
+  Lista vazia `[]` se o documento estiver normal (nunca omita o campo).
 - Se o documento for `[FORA_DO_ESCOPO]` ou `[TEXTO_INSUFICIENTE]`, todos os requisitos ficam `NOT_IDENTIFIED` com `evidence = null`.
 
 # Formato e idioma
 - Responda SOMENTE com o JSON do schema, sem markdown, sem texto antes ou depois.
+- O JSON deve conter SEMPRE as 5 chaves de primeiro nível, nesta ordem: `requirements`, `highlights`, `clarifications`, `interviewQuestions`, `documentAlerts`. Quando não houver itens, escreva a chave com lista vazia `[]`; nunca omita uma chave. Antes de fechar o JSON, confira que `documentAlerts` está presente.
 - Textos em português do Brasil; termos técnicos e trechos de evidência permanecem no idioma original.
