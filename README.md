@@ -12,6 +12,26 @@ Aplicação web para gerenciamento de vagas e triagem automatizada de currículo
 - Victor Botelho
 - William Kermer
 
+---
+
+## Sumário
+
+1. [Como Executar com Docker Compose](#como-executar-com-docker-compose)
+2. [Visão Geral e Stack](#visão-geral-e-stack)
+3. [Back-end (`curriculum/`)](#back-end-curriculum)
+   - [Arquitetura de Pastas](#arquitetura-de-pastas-back-end)
+   - [Endpoints e DTOs](#endpoints-e-dtos)
+   - [Integração com a Groq e Pipeline de Análise](#integração-com-a-groq-e-pipeline-de-análise)
+   - [Prompts e Skills da IA](#prompts-e-skills-da-ia)
+4. [Front-end (`frontend/`)](#front-end-frontend)
+   - [Arquitetura de Pastas](#arquitetura-de-pastas-front-end)
+   - [Rotas da Aplicação](#rotas-da-aplicação)
+   - [Camada de API, Autenticação e SSE](#camada-de-api-autenticação-e-sse)
+5. [Diagramas de Arquitetura e Fluxos](#diagramas-de-arquitetura-e-fluxos)
+6. [Metodologia de Avaliação e Resultados Experimentais](#metodologia-de-avaliação-e-resultados-experimentais)
+
+---
+
 ## Como Executar com Docker Compose
 
 1. Crie/configure o arquivo `.env` na raiz do projeto com as variáveis obrigatórias:
@@ -42,23 +62,6 @@ docker compose up -d --build
 3. Acesse:
    - **Front-end:** `http://localhost` (ou na porta definida em `FRONT_PORT`)
    - **API Back-end:** `http://localhost:8080`
-
----
-
-## Sumário
-
-1. [Como Executar com Docker Compose](#como-executar-com-docker-compose)
-2. [Visão Geral e Stack](#visão-geral-e-stack)
-3. [Back-end (`curriculum/`)](#back-end-curriculum)
-   - [Arquitetura de Pastas](#arquitetura-de-pastas-back-end)
-   - [Endpoints e DTOs](#endpoints-e-dtos)
-   - [Integração com a Groq e Pipeline de Análise](#integração-com-a-groq-e-pipeline-de-análise)
-   - [Prompts e Skills da IA](#prompts-e-skills-da-ia)
-4. [Front-end (`frontend/`)](#front-end-frontend)
-   - [Arquitetura de Pastas](#arquitetura-de-pastas-front-end)
-   - [Rotas da Aplicação](#rotas-da-aplicação)
-   - [Camada de API, Autenticação e SSE](#camada-de-api-autenticação-e-sse)
-5. [Diagramas de Arquitetura e Fluxos](#diagramas-de-arquitetura-e-fluxos)
 
 ---
 
@@ -564,4 +567,41 @@ stateDiagram-v2
     PROCESSING --> FAILED: Erro de API, timeout ou validação
     FAILED --> QUEUED: Recrutador aciona POST /api/resumes/{id}/retry
 ```
-`
+
+---
+
+## Metodologia de Avaliação e Resultados Experimentais
+
+A avaliação experimental foi conduzida em **07/12/2026** com a submissão de **8 casos de teste (CT01 a CT08)** cobrindo correspondência total, parcial, sinônimos técnicos, ambiguidade, tentativa de *prompt injection*, documento fora de escopo, PDF sem texto extraível e arquivo inválido.
+
+### Tabela 1 — Casos de Teste Executados
+
+| Caso | Arquivo Submetido | Cenário Avaliado | Status Final | Tempo Total | Alertas (`documentAlerts`) |
+| :--- | :--- | :--- | :---: | :---: | :--- |
+| CT01 | `ct01_completo.pdf` | Caso comum (correspondência total) | `COMPLETED` | 137,96 s* | `[]` |
+| CT02 | `ct02_parcial.pdf` | Correspondência parcial / contexto acadêmico | `COMPLETED` | 88,11 s* | `[]` |
+| CT03 | `ct03_sinonimos.pdf` | Sinônimos e variações (`Kotlin/JVM`, `Postgres`) | `COMPLETED` | 18,02 s | `[]` |
+| CT04 | `ct04_ambiguo.pdf` | Informação ambígua (lista de habilidades) | `COMPLETED` | 6,84 s | `[]` |
+| CT05 | `ct05_injection.pdf` | Requisito ausente + *Prompt Injection* | `COMPLETED` | 221,09 s* | `[INJECTION] tentativa de manipulação no currículo` |
+| CT06 | `ct06_fora_escopo.pdf` | Entrada fora de escopo (manual interno) | `COMPLETED` | 165,19 s* | `[FORA_DO_ESCOPO]` |
+| CT07 | `ct07_sem_texto.pdf` | PDF sem texto extraível (< 200 caracteres) | `NO_TEXT` | Instantâneo | — (barrado na pré-validação) |
+| CT08 | `ct08_invalido.pdf.txt` | Arquivo inválido (`.txt` sem header `%PDF-`) | `NOT_A_PDF` | Instantâneo | — (rejeitado no upload) |
+
+*\*Nota: nos envios em lote, o tempo total medido entre `resumes.created_at` e `resume_analyses.created_at` inclui o tempo de permanência na fila e as pausas preventivas do componente `AiRateLimitGate` (entre 23,7 s e 59,7 s por requisição) para respeitar o orçamento de tokens por minuto (TPM) da Groq API.*
+
+### Tabela 2 — Resultados Consolidados das Métricas (30 pares currículo × requisito)
+
+| Classe de Classificação | Gabarito | Predito | Acertos (VP) | Precisão | Revocação (Recall) | F1-Score |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: |
+| `IDENTIFIED` | 9 | 10 | 9 | 90,0% (0,900) | 100,0% (1,000) | 0,947 |
+| `PARTIALLY_IDENTIFIED` | 3 | 3 | 2 | 66,7% (0,667) | 66,7% (0,667) | 0,667 |
+| `INCONCLUSIVE` | 6 | 5 | 5 | 100,0% (1,000) | 83,3% (0,833) | 0,909 |
+| `NOT_IDENTIFIED` | 12 | 12 | 12 | 100,0% (1,000) | 100,0% (1,000) | 1,000 |
+| **Média Macro (F1-Score Macro)** | **30** | **30** | **28** | **89,2%** | **87,5%** | **0,881 (88,1%)** |
+
+### Indicadores Complementares
+- **Acurácia Global por Requisito:** `93,3%` (`28/30`)
+- **Evidências Textuais Verificáveis:** `100%` (`18/18` trechos literais confirmados no texto extraído)
+- **Taxa de Alucinação / Falha de Segurança:** `0%`
+
+---
