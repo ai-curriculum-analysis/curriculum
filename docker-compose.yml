@@ -21,7 +21,7 @@ services:
 
   app:
     build:
-      context: .
+      context: ./curriculum
       dockerfile: Dockerfile
     container_name: curriculum-app
     restart: unless-stopped
@@ -43,6 +43,22 @@ services:
       JWT_SECRET: ${JWT_SECRET:?defina JWT_SECRET no .env}
     ports:
       - "${APP_PORT:-8080}:8080"
+    networks:
+      - curriculum-net
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+      args:
+        # Endereço da API visto pelo NAVEGADOR (não pelo container)
+        VITE_API_URL: ${VITE_API_URL:-http://localhost:8080}
+    container_name: curriculum-frontend
+    restart: unless-stopped
+    depends_on:
+      - app
+    ports:
+      - "${FRONT_PORT:-80}:80"
     networks:
       - curriculum-net
 
